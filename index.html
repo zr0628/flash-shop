@@ -133,11 +133,13 @@ function makeProductImage(ticketNo,issueNo){
   x.setLineDash([10,10]);x.strokeStyle='#d6dbe8';x.lineWidth=2;x.beginPath();x.moveTo(L+24,dy);x.lineTo(R-24,dy);x.stroke();x.setLineDash([]);
   x.fillStyle=bg;x.beginPath();x.arc(L,dy,14,0,7);x.fill();x.beginPath();x.arc(R,dy,14,0,7);x.fill();
   // 票号
+  const ticketPH=/[^A-Z0-9]/.test(ticketNo);
   x.textAlign='left';x.fillStyle='#8a93a6';x.font='20px sans-serif';x.fillText('票号 TICKET NO.',L+28,dy+52);
-  x.fillStyle='#1f2433';x.font='bold 52px "Courier New",monospace';x.fillText(ticketNo,L+28,dy+112);
+  x.fillStyle='#1f2433';x.font=ticketPH?'bold 40px sans-serif':'bold 52px "Courier New",monospace';x.fillText(ticketNo,L+28,dy+112);
   // 本期号
+  const issuePH=/[^A-Z0-9]/.test(issueNo);
   x.fillStyle='#8a93a6';x.font='20px sans-serif';x.fillText('本期号 ISSUE NO.',L+28,dy+158);
-  x.fillStyle='#6a5cff';x.font='bold 34px "Courier New",monospace';x.fillText(issueNo,L+28,dy+200);
+  x.fillStyle='#6a5cff';x.font=issuePH?'bold 30px sans-serif':'bold 34px "Courier New",monospace';x.fillText(issueNo,L+28,dy+200);
   // 底部信息
   x.textAlign='left';x.fillStyle='#ff5c8a';x.font='bold 19px sans-serif';x.fillText('🔒 本票据受保护 · 禁止转发 · 1分钟后销毁',L+28,B-26);
   x.textAlign='right';x.fillStyle='#9aa2b5';x.font='17px sans-serif';x.fillText('开具时间：'+new Date().toLocaleString('zh-CN'),R-28,B-26);
@@ -305,8 +307,8 @@ function topbar(title,sub){return '<div class="topbar"><h2>'+title+'</h2><div cl
 
 function viewHome(){
   return topbar('清风票务','自动发货 · 阅后即焚 · 合规分销')
-  +'<div class="card"><img class="prod-cover" src="'+makeProductImage('ABC11211','1212112')+'">'
-  +'<p class="muted" style="text-align:center;margin:0 0 10px">上图为样式示意，付款后将获得<b>不同的专属票号</b></p>'
+  +'<div class="card"><img class="prod-cover" src="'+makeProductImage('支付后自动发送','支付后自动发送')+'">'
+  +'<p class="muted" style="text-align:center;margin:0 0 10px">付款后将<b>自动发送专属票号与本期号</b>，每次不同</p>'
   +'<div class="row"><b style="font-size:17px">'+PRODUCT.title+'</b><span class="price">¥'+PRODUCT.price+'</span></div>'
   +'<p class="muted">'+PRODUCT.desc+'</p>'
   +'<div><span class="tag">⚡ 付款自动发货</span><span class="tag pink">⏱ 1分钟自动销毁</span><span class="tag gold">🔒 禁止转发</span></div></div>'
