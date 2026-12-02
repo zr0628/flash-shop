@@ -96,18 +96,52 @@ canvas.poster{width:100%;border-radius:14px}
 <script>
 /* ================= 数据与状态 ================= */
 const LS_KEY='flashshop_state_v1';
-const PRODUCT={id:'p001',title:'美美专属·惊喜数字图集',desc:'付款后自动发货，1分钟后自动销毁，禁止转发',price:9.9};
+const PRODUCT={id:'p001',title:'美美专属·惊喜数字票据',desc:'付款后自动发货专属票号，1分钟后自动销毁，禁止转发',price:9.9};
 const COMMISSION={direct:2.0,indirect:1.0}; // 二级以内返佣
 const BURN_SECONDS=60;
 
-function makeProductImage(seedText){
-  const c=document.createElement('canvas');c.width=800;c.height=560;const x=c.getContext('2d');
-  const g=x.createLinearGradient(0,0,800,560);g.addColorStop(0,'#6a5cff');g.addColorStop(.55,'#9b8cff');g.addColorStop(1,'#ff85a6');x.fillStyle=g;x.fillRect(0,0,800,560);
-  x.fillStyle='rgba(255,255,255,.14)';for(let i=0;i<18;i++){x.beginPath();x.arc(Math.random()*800,Math.random()*560,30+Math.random()*70,0,7);x.fill();}
-  x.fillStyle='#fff';x.textAlign='center';x.font='bold 56px sans-serif';x.fillText('🎁 专属数字商品',400,250);
-  x.font='28px sans-serif';x.fillStyle='rgba(255,255,255,.92)';x.fillText(seedText||'感谢你的支持',400,320);
-  x.font='22px sans-serif';x.fillStyle='rgba(255,255,255,.75)';x.fillText('本内容受保护 · 禁止转发 · 阅后即焚',400,420);
-  return c.toDataURL('image/jpeg',.85);
+/* 圆角矩形（兼容旧浏览器） */
+function roundRect(x,px,py,w,h,r){x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath();}
+/* 每次付款生成不同的票号：3位大写字母 + 5位数字，如 ABC11211 */
+function genTicketNo(){
+  let L='';for(let i=0;i<3;i++)L+=String.fromCharCode(65+Math.floor(Math.random()*26));
+  let N='';for(let i=0;i<5;i++)N+=Math.floor(Math.random()*10);
+  return L+N;
+}
+/* 本期号：7位数字，如 1212112 */
+function genIssueNo(){
+  let N='';for(let i=0;i<7;i++)N+=Math.floor(Math.random()*10);
+  return N;
+}
+function makeProductImage(ticketNo,issueNo){
+  const W=800,H=520;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#6a5cff');bg.addColorStop(1,'#ff5c8a');x.fillStyle=bg;x.fillRect(0,0,W,H);
+  x.fillStyle='rgba(255,255,255,.10)';
+  [[120,90,70],[680,420,90],[705,80,40],[90,435,50]].forEach(p=>{x.beginPath();x.arc(p[0],p[1],p[2],0,7);x.fill();});
+  // 票据卡片
+  const L=56,R=W-56,T=46,B=H-46;
+  roundRect(x,L,T,R-L,B-T,18);x.fillStyle='#fff';x.fill();
+  // 顶部品牌头
+  x.save();roundRect(x,L,T,R-L,92,18);x.clip();
+  const hg=x.createLinearGradient(L,0,R,0);hg.addColorStop(0,'#6a5cff');hg.addColorStop(1,'#ff5c8a');x.fillStyle=hg;x.fillRect(L,T,R-L,92);
+  x.restore();
+  x.textAlign='left';x.fillStyle='#fff';x.font='bold 32px sans-serif';x.fillText('🎫 美美专属 · 数字票据',L+28,T+52);
+  x.textAlign='right';x.font='20px sans-serif';x.fillStyle='rgba(255,255,255,.92)';x.fillText('自动发货 · 阅后即焚',R-28,T+50);
+  // 撕票虚线 + 两侧票根缺口
+  const dy=T+128;
+  x.setLineDash([10,10]);x.strokeStyle='#d6dbe8';x.lineWidth=2;x.beginPath();x.moveTo(L+24,dy);x.lineTo(R-24,dy);x.stroke();x.setLineDash([]);
+  x.fillStyle=bg;x.beginPath();x.arc(L,dy,14,0,7);x.fill();x.beginPath();x.arc(R,dy,14,0,7);x.fill();
+  // 票号
+  x.textAlign='left';x.fillStyle='#8a93a6';x.font='20px sans-serif';x.fillText('票号 TICKET NO.',L+28,dy+52);
+  x.fillStyle='#1f2433';x.font='bold 52px "Courier New",monospace';x.fillText(ticketNo,L+28,dy+112);
+  // 本期号
+  x.fillStyle='#8a93a6';x.font='20px sans-serif';x.fillText('本期号 ISSUE NO.',L+28,dy+158);
+  x.fillStyle='#6a5cff';x.font='bold 34px "Courier New",monospace';x.fillText(issueNo,L+28,dy+200);
+  // 底部信息
+  x.textAlign='left';x.fillStyle='#ff5c8a';x.font='bold 19px sans-serif';x.fillText('🔒 本票据受保护 · 禁止转发 · 1分钟后销毁',L+28,B-26);
+  x.textAlign='right';x.fillStyle='#9aa2b5';x.font='17px sans-serif';x.fillText('开具时间：'+new Date().toLocaleString('zh-CN'),R-28,B-26);
+  return c.toDataURL('image/jpeg',.9);
 }
 function makePoster(code){
   const c=document.createElement('canvas');c.width=750;c.height=1000;const x=c.getContext('2d');
@@ -154,7 +188,8 @@ function startPay(){
 }
 function confirmPay(){
   closeModal();
-  const order={id:'o'+Date.now(),pid:PRODUCT.id,title:PRODUCT.title,price:PRODUCT.price,paidAt:Date.now(),img:makeProductImage(),burnAt:Date.now()+BURN_SECONDS*1000,burned:false};
+  const ticketNo=genTicketNo(),issueNo=genIssueNo();
+  const order={id:'o'+Date.now(),pid:PRODUCT.id,title:PRODUCT.title,ticketNo,issueNo,price:PRODUCT.price,paidAt:Date.now(),img:makeProductImage(ticketNo,issueNo),burnAt:Date.now()+BURN_SECONDS*1000,burned:false};
   S.orders.unshift(order);
   // 分销返佣（二级以内）
   settleCommission();
@@ -163,7 +198,7 @@ function confirmPay(){
   save();
   // 系统发货会话提示
   const sys=S.groups.find(g=>g.system);
-  sys.msgs.push({me:false,nick:'系统客服',t:'已自动发货：'+order.title});
+  sys.msgs.push({me:false,nick:'系统客服',t:'已自动发货：数字票据 票号 '+ticketNo+'（本期号 '+issueNo+'）'});
   save();
   openOrder(order.id);
 }
@@ -240,11 +275,12 @@ function topbar(title,sub){return '<div class="topbar"><h2>'+title+'</h2><div cl
 
 function viewHome(){
   return topbar('闪享小店','自动发货 · 阅后即焚 · 合规分销')
-  +'<div class="card"><img class="prod-cover" src="'+makeProductImage('9.9元立即解锁')+'">'
+  +'<div class="card"><img class="prod-cover" src="'+makeProductImage('ABC11211','1212112')+'">'
+  +'<p class="muted" style="text-align:center;margin:0 0 10px">上图为样式示意，付款后将获得<b>不同的专属票号</b></p>'
   +'<div class="row"><b style="font-size:17px">'+PRODUCT.title+'</b><span class="price">¥'+PRODUCT.price+'</span></div>'
   +'<p class="muted">'+PRODUCT.desc+'</p>'
   +'<div><span class="tag">⚡ 付款自动发货</span><span class="tag pink">⏱ 1分钟自动销毁</span><span class="tag gold">🔒 禁止转发</span></div></div>'
-  +'<div class="card"><h3>📋 交易说明</h3><p class="muted">1. 支付 ¥9.9 后系统<b>立即自动发货</b>；2. 图片带专属水印，<b>60秒倒计时</b>结束自动销毁；3. 已禁用长按、右键、复制与保存，<b>禁止转发</b>；4. 分享给好友购买，可获得二级以内佣金。</p></div>'
+  +'<div class="card"><h3>📋 交易说明</h3><p class="muted">1. 支付 ¥9.9 后系统<b>立即自动发货</b>，生成专属<b>票号与本期号</b>（每次不同）；2. 票据带专属水印，<b>60秒倒计时</b>结束自动销毁；3. 已禁用长按、右键、复制与保存，<b>禁止转发</b>；4. 分享给好友购买，可获得二级以内佣金。</p></div>'
   +'<button class="btn pink" onclick="startPay()">💳 立即支付 ¥9.9 自动发货</button>'
   +'<div class="notice">⚠️ 本页为前端演示，支付为模拟流程；商品内容须合法合规，禁止色情、侵权及违法信息。真实收款需接入微信/支付宝商户号与后端。</div>';
 }
@@ -304,7 +340,7 @@ function viewMe(){
   h+='<div class="card"><h3>👑 会员权益与开通</h3><div class="mini-list"><div class="li"><span>银卡：折扣+专属群+优先发货</span><button class="btn sm gold" onclick="buyMember(1)">¥19.9/年</button></div><div class="li"><span>金卡：全部权益+最高返佣比例</span><button class="btn sm gold" onclick="buyMember(2)">¥49.9/年</button></div></div></div>';
   h+='<div class="card"><h3>📦 我的订单（自动发货）</h3><div class="mini-list">';
   if(!S.orders.length){h+='<p class="muted">暂无订单</p>';}
-  S.orders.forEach(o=>{h+='<div class="li"><span>'+o.title+(o.burned?'（已销毁）':'')+'</span><button class="btn sm '+(o.burned?'ghost':'pink')+'" '+(o.burned?'disabled':'')+' onclick="openOrder(\''+o.id+'\')">'+(o.burned?'已销毁':'查看')+'</button></div>';});
+  S.orders.forEach(o=>{h+='<div class="li"><span>票号 '+o.ticketNo+(o.burned?'（已销毁）':'')+'</span><button class="btn sm '+(o.burned?'ghost':'pink')+'" '+(o.burned?'disabled':'')+' onclick="openOrder(\''+o.id+'\')">'+(o.burned?'已销毁':'查看')+'</button></div>';});
   h+='</div></div>';
   if(S.withdraw.length){h+='<div class="card"><h3>💸 提现记录</h3><div class="mini-list">'+S.withdraw.map(w=>'<div class="li"><span>'+new Date(w.at).toLocaleString()+'</span><b>¥'+w.amt.toFixed(2)+'</b></div>').join('')+'</div></div>';}
   h+='<button class="btn ghost" onclick="resetAll()">重置演示数据</button>';
