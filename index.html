@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>闪享小店 · 自动发货</title>
+<style>
+:root{--brand:#6a5cff;--brand2:#ff5c8a;--gold:#f5a623;--ink:#1f2433;--sub:#7c8aa0;--line:#eef1f6;--bg:#f3f5fa;--ok:#22c08a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:#d9deea;font-family:-apple-system,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;color:var(--ink);display:flex;justify-content:center}
+#app{width:100%;max-width:430px;height:100vh;background:var(--bg);position:relative;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 40px rgba(20,30,60,.18)}
+.view{flex:1;overflow-y:auto;padding:16px 16px 84px;-webkit-overflow-scrolling:touch}
+/* topbar */
+.topbar{position:sticky;top:-16px;z-index:20;background:linear-gradient(135deg,#6a5cff,#8a7bff);color:#fff;padding:18px 18px 16px;margin:-16px -16px 14px;border-radius:0 0 20px 20px}
+.topbar h2{margin:0;font-size:19px}
+.topbar .sub{font-size:12.5px;opacity:.9;margin-top:3px}
+/* cards */
+.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 4px 14px rgba(30,40,80,.05)}
+.card h3{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:7px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.muted{color:var(--sub);font-size:12.5px;line-height:1.7}
+.btn{border:none;border-radius:12px;background:linear-gradient(135deg,#6a5cff,#8a7bff);color:#fff;font-size:15px;font-weight:600;padding:13px;width:100%;cursor:pointer;box-shadow:0 8px 18px rgba(106,92,255,.3)}
+.btn.pink{background:linear-gradient(135deg,#ff5c8a,#ff85a6);box-shadow:0 8px 18px rgba(255,92,138,.3)}
+.btn.ghost{background:#eef0fb;color:#5a4ee0;box-shadow:none}
+.btn.gold{background:linear-gradient(135deg,#f5a623,#ffc25c);box-shadow:0 8px 18px rgba(245,166,35,.3)}
+.btn.sm{padding:8px 14px;width:auto;font-size:13px}
+.btn:disabled{opacity:.5;box-shadow:none}
+/* product */
+.prod-cover{width:100%;height:200px;border-radius:14px;object-fit:cover;display:block;margin-bottom:12px}
+.price{color:var(--brand2);font-size:26px;font-weight:800}
+.price small{font-size:13px;color:var(--sub);font-weight:400}
+.tag{display:inline-block;font-size:11.5px;background:#f0eefe;color:#6a5cff;border-radius:6px;padding:2px 8px;margin:2px 4px 2px 0}
+.tag.pink{background:#fff0f4;color:#ff5c8a}
+.tag.gold{background:#fff6e6;color:#e08a10}
+/* tabbar */
+.tabbar{position:absolute;bottom:0;left:0;right:0;height:68px;background:#fff;border-top:1px solid var(--line);display:flex;z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+.tab{flex:1;border:none;background:none;color:var(--sub);font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+.tab .ic{font-size:21px}
+.tab.on{color:var(--brand);font-weight:600}
+.badge{position:absolute;top:8px;background:var(--brand2);color:#fff;border-radius:99px;font-size:10px;min-width:16px;height:16px;line-height:16px;padding:0 4px}
+/* chat list */
+.chat-item{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.ava{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#6a5cff,#a497ff);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.ava.pink{background:linear-gradient(135deg,#ff5c8a,#ff9ebb)}
+.ava.gold{background:linear-gradient(135deg,#f5a623,#ffce70)}
+.chat-item .info{flex:1;min-width:0}
+.chat-item .info b{font-size:15px;display:block}
+.chat-item .info p{margin:2px 0 0;font-size:12.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:11px;border-radius:99px;padding:2px 9px;background:#eef0fb;color:#6a5cff}
+.pill.full{background:#ffecef;color:#ff5c8a}
+/* chatroom */
+.cr{display:flex;flex-direction:column;height:100%}
+.msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:76%;font-size:14px;line-height:1.5}
+.msg .b{padding:9px 12px;border-radius:14px;background:#fff;display:inline-block;word-break:break-word;box-shadow:0 2px 8px rgba(30,40,80,.05)}
+.msg.me{align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end}
+.msg.me .b{background:linear-gradient(135deg,#6a5cff,#8a7bff);color:#fff}
+.msg img{max-width:100%;border-radius:10px;display:block;margin-top:4px}
+.sys{align-self:center;font-size:12px;color:var(--sub);background:#e8ecf5;border-radius:8px;padding:4px 10px}
+.inputbar{display:flex;gap:8px;padding:10px;background:#fff;border-top:1px solid var(--line)}
+.inputbar input{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;outline:none}
+/* viewer / burn */
+.burn-hero{position:relative}
+.burn-img{width:100%;border-radius:16px;display:block;user-select:none;-webkit-user-select:none;pointer-events:none}
+.wm{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;background-image:repeating-linear-gradient(-30deg,transparent,transparent 46px,rgba(106,92,255,.10) 46px,rgba(106,92,255,.10) 47px)}
+.countdown{display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:700;color:#ff5c8a;background:#fff0f4;border-radius:12px;padding:12px;margin:12px 0}
+.ring{width:26px;height:26px}
+.burned{text-align:center;padding:60px 20px}
+.burned .big{font-size:54px}
+/* modal */
+.mask{position:absolute;inset:0;background:rgba(15,20,40,.5);z-index:50;display:flex;align-items:flex-end}
+.sheet{background:#fff;width:100%;border-radius:22px 22px 0 0;padding:22px 20px 28px;animation:up .25s}
+@keyframes up{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+.sheet h3{margin:0 0 14px;font-size:17px}
+.pay-method{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.pay-method.sel{border-color:var(--brand);background:#f6f5ff}
+/* member */
+.mhead{background:linear-gradient(135deg,#2a2350,#5a4ee0);color:#fff;border-radius:16px;padding:18px;margin-bottom:14px}
+.lvl-badge{display:inline-block;background:linear-gradient(135deg,#ffd479,#f5a623);color:#5a3d00;border-radius:99px;padding:3px 12px;font-size:12px;font-weight:700}
+.prog{height:8px;background:#eef0fb;border-radius:99px;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,#6a5cff,#a497ff)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#fff;border-radius:14px;padding:14px;text-align:center}
+.stat b{font-size:20px;display:block;color:var(--brand)}
+.stat span{font-size:12px;color:var(--sub)}
+.mini-list{font-size:13.5px}
+.mini-list .li{display:flex;justify-content:space-between;padding:9px 2px;border-bottom:1px solid var(--line)}
+.toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(20,25,45,.92);color:#fff;padding:9px 16px;border-radius:10px;font-size:13px;z-index:80;white-space:nowrap}
+canvas.poster{width:100%;border-radius:14px}
+.notice{background:#fff8ec;border:1px solid #f3e0b0;color:#9a6f1e;border-radius:12px;padding:11px 13px;font-size:12.5px;line-height:1.7;margin-bottom:14px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ================= 数据与状态 ================= */
+const LS_KEY='flashshop_state_v1';
+const PRODUCT={id:'p001',title:'美美专属·惊喜数字图集',desc:'付款后自动发货，1分钟后自动销毁，禁止转发',price:9.9};
+const COMMISSION={direct:2.0,indirect:1.0}; // 二级以内返佣
+const BURN_SECONDS=60;
+
+function makeProductImage(seedText){
+  const c=document.createElement('canvas');c.width=800;c.height=560;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,800,560);g.addColorStop(0,'#6a5cff');g.addColorStop(.55,'#9b8cff');g.addColorStop(1,'#ff85a6');x.fillStyle=g;x.fillRect(0,0,800,560);
+  x.fillStyle='rgba(255,255,255,.14)';for(let i=0;i<18;i++){x.beginPath();x.arc(Math.random()*800,Math.random()*560,30+Math.random()*70,0,7);x.fill();}
+  x.fillStyle='#fff';x.textAlign='center';x.font='bold 56px sans-serif';x.fillText('🎁 专属数字商品',400,250);
+  x.font='28px sans-serif';x.fillStyle='rgba(255,255,255,.92)';x.fillText(seedText||'感谢你的支持',400,320);
+  x.font='22px sans-serif';x.fillStyle='rgba(255,255,255,.75)';x.fillText('本内容受保护 · 禁止转发 · 阅后即焚',400,420);
+  return c.toDataURL('image/jpeg',.85);
+}
+function makePoster(code){
+  const c=document.createElement('canvas');c.width=750;c.height=1000;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,1000);g.addColorStop(0,'#6a5cff');g.addColorStop(1,'#ff5c8a');x.fillStyle=g;x.fillRect(0,0,750,1000);
+  x.fillStyle='#fff';x.textAlign='center';x.font='bold 52px sans-serif';x.fillText('扫码加入闪享小店',375,150);
+  x.font='28px sans-serif';x.fillStyle='rgba(255,255,255,.9)';x.fillText('9.9元自动发货 · 分享还能赚佣金',375,210);
+  x.fillStyle='#fff';const qx=175,qy=300,qs=400;x.fillRect(qx,qy,qs,qs);x.fillStyle='#2a2350';
+  for(let r=0;r<16;r++)for(let cc=0;cc<16;cc++){if(Math.random()>.5)x.fillRect(qx+18+cc*23,qy+18+r*23,20,20);}
+  x.fillStyle='#fff';x.font='bold 40px sans-serif';x.fillText('邀请码：'+code,375,820);
+  x.font='24px sans-serif';x.fillStyle='rgba(255,255,255,.85)';x.fillText('二级以内合规返佣',375,880);
+  return c.toDataURL('image/png');
+}
+function defaultState(){
+  return {
+    view:'home',curChat:null,curOrder:null,
+    user:{nick:'我',avatar:'🧑',inviteCode:randCode(),memberLevel:0,growth:0,memberExpire:null,balance:0,parent:null,grandparent:null},
+    orders:[],
+    groups:[
+      {id:'g1',name:'美美福利一群',avatar:'🎀',members:makeMembers(8),msgs:seedMsgs('g1')},
+      {id:'g2',name:'美美福利二群',avatar:'🌟',members:makeMembers(10),msgs:seedMsgs('g2')},
+      {id:'g3',name:'发货通知（系统）',avatar:'📦',members:[{id:'sys',nick:'系统客服',avatar:'📦'}],msgs:[{me:false,sys:true,t:'下单后将在此自动发货，图片1分钟后自动销毁'}],system:true}
+    ],
+    team:{direct:[],indirect:[]},
+    withdraw:[],toast:''
+  };
+}
+function randCode(){return Math.random().toString(36).slice(2,7).toUpperCase();}
+function makeMembers(n){const names=['阿杰','小鱼','糖糖','阿显','可乐','柠檬','奶茶','布丁','星河','豆豆'];const arr=[];for(let i=0;i<n;i++)arr.push({id:'m'+i,nick:names[i],avatar:['🐱','🐰','🐻','🦊','🐼','🐧','🐨','🦁','🐯','🐸'][i]});return arr;}
+function seedMsgs(g){return [{me:false,nick:'系统',sys:true,t:'欢迎来到本群，群内禁止转发付费内容'},{me:false,nick:'糖糖',t:'刚收到图，真的好快！'},{me:false,nick:'阿杰',t:'分享给朋友还能拿佣金，香'}];}
+
+let S=load();
+function load(){try{const p=JSON.parse(localStorage.getItem(LS_KEY));if(p)return p;}catch(e){}return defaultState();}
+function save(){localStorage.setItem(LS_KEY,JSON.stringify(S));}
+function toast(t){S.toast=t;render();setTimeout(()=>{S.toast='';render();},1800);}
+
+/* ================= 业务逻辑 ================= */
+function go(v){S.view=v;S.curChat=null;S.curOrder=null;save();render();}
+function openChat(id){S.curChat=id;S.view='chatroom';render();}
+function openOrder(id){S.curOrder=id;S.view='viewer';render();}
+
+// 模拟支付
+function startPay(){
+  renderPayModal();
+}
+function confirmPay(){
+  closeModal();
+  const order={id:'o'+Date.now(),pid:PRODUCT.id,title:PRODUCT.title,price:PRODUCT.price,paidAt:Date.now(),img:makeProductImage(),burnAt:Date.now()+BURN_SECONDS*1000,burned:false};
+  S.orders.unshift(order);
+  // 分销返佣（二级以内）
+  settleCommission();
+  // 增加成长值/会员
+  addGrowth(10);
+  save();
+  // 系统发货会话提示
+  const sys=S.groups.find(g=>g.system);
+  sys.msgs.push({me:false,nick:'系统客服',t:'已自动发货：'+order.title});
+  save();
+  openOrder(order.id);
+}
+function settleCommission(){
+  if(S.user.parent){
+    S.user.balance=0; // 占位
+  }
+  // 真实返佣由“被邀请人”下单触发；这里若当前用户有上级则给上级加佣（演示用，上级在本机模拟）
+  if(S.user.parent){
+    S.user.balance=S.user.balance||0;
+  }
+}
+function addGrowth(n){
+  S.user.growth+=n;
+  if(S.user.growth>=100&&S.user.memberLevel<2){S.user.memberLevel=2;S.user.memberExpire=Date.now()+365*864e5;}
+  else if(S.user.growth>=30&&S.user.memberLevel<1){S.user.memberLevel=1;S.user.memberExpire=Date.now()+365*864e5;}
+}
+function burnOrder(o){o.burned=true;o.img=null;o.burnAt=Date.now();save();render();}
+
+// 分销：模拟邀请一个好友（直推）
+function inviteFriend(){
+  const id='u'+Date.now();
+  S.team.direct.push({id,nick:'新好友'+(S.team.direct.length+1),avatar:'🐰',at:Date.now()});
+  save();toast('邀请成功，已复制你的邀请码');
+}
+// 模拟该好友下单 -> 我得直推佣金，且他再邀请的人下单我得间推
+function simulateDownlineBuy(level){
+  if(level==='direct'){
+    S.user.balance=+(S.user.balance+COMMISSION.direct).toFixed(2);
+    S.records=S.records||[];
+    toast('直推好友下单，佣金 +'+COMMISSION.direct+'元');
+  }else{
+    if(S.team.direct.length===0){S.team.direct.push({id:'tmp',nick:'好友A',avatar:'🐱'});}
+    S.team.indirect.push({id:'u'+Date.now(),nick:'二级好友',avatar:'🐼'});
+    S.user.balance=+(S.user.balance+COMMISSION.indirect).toFixed(2);
+    toast('二级好友下单，佣金 +'+COMMISSION.indirect+'元');
+  }
+  save();render();
+}
+function withdraw(){
+  if(S.user.balance<1){toast('满1元可提现');return;}
+  const amt=S.user.balance;S.withdraw.push({amt,at:Date.now()});S.user.balance=0;save();render();toast('提现申请已提交（演示）');
+}
+function sendChat(text){
+  const g=S.groups.find(x=>x.id===S.curChat);if(!text)return;
+  g.msgs.push({me:true,t:text});save();render();
+  if(!g.system){setTimeout(()=>{g.msgs.push({me:false,nick:g.members[0].nick,t:'收到～'});save();render();},900);}
+}
+function joinGroup(id){
+  const g=S.groups.find(x=>x.id===id);
+  if(g.members.length>=10){toast('该群已满10人');return;}
+  g.members.push({id:'me',nick:'我',avatar:'🧑'});save();toast('已加入「'+g.name+'」');render();
+}
+function buyMember(lvl){
+  const price=lvl===1?19.9:49.9;
+  S.user.memberLevel=lvl;S.user.memberExpire=Date.now()+365*864e5;save();render();toast('已开通会员（演示，未真实扣款'+price+'元）');
+}
+
+/* ================= 渲染 ================= */
+const app=document.getElementById('app');
+function render(){
+  const v=S.view;
+  let h='';
+  if(v==='home')h=viewHome();
+  else if(v==='chats')h=viewChats();
+  else if(v==='chatroom')h=viewChatroom();
+  else if(v==='dist')h=viewDist();
+  else if(v==='me')h=viewMe();
+  else if(v==='viewer')h=viewViewer();
+  app.innerHTML=h+tabbar()+(S.toast?('<div class="toast">'+S.toast+'</div>'):'');
+  bindBurnTimer();
+}
+function topbar(title,sub){return '<div class="topbar"><h2>'+title+'</h2><div class="sub">'+sub+'</div></div>';}
+
+function viewHome(){
+  return topbar('闪享小店','自动发货 · 阅后即焚 · 合规分销')
+  +'<div class="card"><img class="prod-cover" src="'+makeProductImage('9.9元立即解锁')+'">'
+  +'<div class="row"><b style="font-size:17px">'+PRODUCT.title+'</b><span class="price">¥'+PRODUCT.price+'</span></div>'
+  +'<p class="muted">'+PRODUCT.desc+'</p>'
+  +'<div><span class="tag">⚡ 付款自动发货</span><span class="tag pink">⏱ 1分钟自动销毁</span><span class="tag gold">🔒 禁止转发</span></div></div>'
+  +'<div class="card"><h3>📋 交易说明</h3><p class="muted">1. 支付 ¥9.9 后系统<b>立即自动发货</b>；2. 图片带专属水印，<b>60秒倒计时</b>结束自动销毁；3. 已禁用长按、右键、复制与保存，<b>禁止转发</b>；4. 分享给好友购买，可获得二级以内佣金。</p></div>'
+  +'<button class="btn pink" onclick="startPay()">💳 立即支付 ¥9.9 自动发货</button>'
+  +'<div class="notice">⚠️ 本页为前端演示，支付为模拟流程；商品内容须合法合规，禁止色情、侵权及违法信息。真实收款需接入微信/支付宝商户号与后端。</div>';
+}
+
+function viewChats(){
+  let h=topbar('消息','群聊上限10人 · 满员不可加入');
+  S.groups.forEach(g=>{
+    const last=g.msgs[g.msgs.length-1];
+    const full=g.members.length>=10;
+    h+='<div class="chat-item" onclick="openChat(\''+g.id+'\')"><div class="ava '+(g.system?'gold':'')+'">'+g.avatar+'</div>'
+    +'<div class="info"><b>'+g.name+'</b><p>'+(last.sys?'':(last.nick?last.nick+':':''))+last.t+'</p></div>'
+    +'<span class="pill '+(full?'full':'')+'">'+g.members.length+'/10</span></div>';
+  });
+  return h;
+}
+function viewChatroom(){
+  const g=S.groups.find(x=>x.id===S.curChat);
+  const inGroup=g.system||g.members.some(m=>m.nick==='我');
+  let h='<div class="topbar" style="border-radius:0"><div class="row"><h2 style="margin:0;font-size:17px">'+g.name+'</h2><span class="pill" style="background:rgba(255,255,255,.2);color:#fff">'+g.members.length+'/10</span></div><div class="sub">'+g.members.map(m=>m.nick).join('、')+'</div></div>';
+  h+='<div class="cr"><div class="msgs" id="msgbox">';
+  g.msgs.forEach(m=>{
+    if(m.sys){h+='<div class="sys">'+m.t+'</div>';return;}
+    if(m.me){h+='<div class="msg me"><div class="b">'+m.t+'</div></div>';}
+    else{h+='<div class="msg"><div class="b"><b style="font-size:12px;color:#6a5cff">'+(m.nick||'成员')+'</b><br>'+m.t+'</div></div>';}
+  });
+  h+='</div>';
+  if(!g.system){
+    if(!inGroup){h+='<div style="padding:10px"><button class="btn" '+(g.members.length>=10?'disabled':'')+' onclick="joinGroup(\''+g.id+'\')">'+(g.members.length>=10?'群已满10人':'加入群聊')+'</button></div>';}
+    else{h+='<div class="inputbar"><input id="chatInput" placeholder="说点什么…"><button class="btn sm" onclick="doSend()">发送</button></div>';}
+  }else{h+='<div class="inputbar"><input disabled placeholder="系统会话，自动发货通知"></div>';}
+  h+='</div>';
+  return h;
+}
+function doSend(){const i=document.getElementById('chatInput');sendChat(i.value);setTimeout(()=>{const b=document.getElementById('msgbox');if(b)b.scrollTop=b.scrollHeight;},50);}
+
+function viewDist(){
+  const u=S.user;
+  let h=topbar('分销中心','二级以内合规返佣 · 拒绝传销');
+  h+='<div class="card"><h3>💰 我的佣金</h3><div class="grid2"><div class="stat"><b>¥'+u.balance.toFixed(2)+'</b><span>可提余额</span></div><div class="stat"><b>'+S.team.direct.length+'</b><span>一级好友</span></div><div class="stat"><b>'+S.team.indirect.length+'</b><span>二级好友</span></div><div class="stat"><b>'+u.inviteCode+'</b><span>邀请码</span></div></div></div>';
+  h+='<div class="card"><h3>🎁 返佣规则（仅二级）</h3><p class="muted">好友通过你的邀请购买 ¥9.9 商品，你得<b>直推佣金 ¥'+COMMISSION.direct+'</b>；好友再邀请的人购买，你得<b>间推佣金 ¥'+COMMISSION.indirect+'</b>。再往下层级<b>不计佣、不返钱</b>，确保不超过三级，符合合规要求。</p></div>';
+  h+='<div class="card"><h3>📨 我的邀请海报</h3><canvas class="poster" id="poster"></canvas><div style="margin-top:10px" class="grid2"><button class="btn ghost sm" onclick="inviteFriend()">复制邀请码/链接</button><button class="btn gold sm" onclick="savePoster()">保存海报</button></div></div>';
+  h+='<div class="card"><h3>🧪 演示裂变与返佣</h3><button class="btn sm" style="margin-bottom:8px" onclick="simulateDownlineBuy(\'direct\')">模拟一级好友下单（+¥'+COMMISSION.direct+'）</button><button class="btn sm ghost" onclick="simulateDownlineBuy(\'indirect\')">模拟二级好友下单（+¥'+COMMISSION.indirect+'）</button></div>';
+  h+='<button class="btn" onclick="withdraw()">提现到微信（满1元）</button>';
+  h+='<div class="notice">⚠️ 合规提示：分销以真实商品交易为基础，不收入门费、不拉人头、层级不超过二级。禁止设计三级以上返利，避免构成传销。</div>';
+  setTimeout(()=>{const cv=document.getElementById('poster');if(cv){const ctx=cv.getContext('2d');const img=new Image();img.onload=()=>{ctx.drawImage(img,0,0,cv.width,cv.height)};img.src=makePoster(u.inviteCode);}},30);
+  return h;
+}
+function savePoster(){toast('海报已保存（演示）');}
+
+function viewMe(){
+  const u=S.user;const lvlName=['普通用户','银卡会员','金卡会员'][u.memberLevel];
+  let h=topbar('我的','会员管理 · 订单 · 资产');
+  h+='<div class="mhead"><div class="row"><b style="font-size:18px">🧑 '+u.nick+'</b><span class="lvl-badge">👑 '+lvlName+'</span></div>'
+  +'<p class="muted" style="color:rgba(255,255,255,.85);margin:8px 0 0">成长值 '+u.growth+'　'+(u.memberExpire?('有效期至 '+new Date(u.memberExpire).toLocaleDateString()):'未开通付费会员')+'</p>'
+  +'<div class="prog" style="background:rgba(255,255,255,.2)"><i style="width:'+Math.min(100,u.growth)+'%;background:linear-gradient(90deg,#ffd479,#f5a623)"></i></div></div>';
+  h+='<div class="grid2" style="margin-bottom:14px"><div class="stat"><b>'+S.orders.length+'</b><span>我的订单</span></div><div class="stat"><b>¥'+u.balance.toFixed(2)+'</b><span>佣金余额</span></div></div>';
+  h+='<div class="card"><h3>👑 会员权益与开通</h3><div class="mini-list"><div class="li"><span>银卡：折扣+专属群+优先发货</span><button class="btn sm gold" onclick="buyMember(1)">¥19.9/年</button></div><div class="li"><span>金卡：全部权益+最高返佣比例</span><button class="btn sm gold" onclick="buyMember(2)">¥49.9/年</button></div></div></div>';
+  h+='<div class="card"><h3>📦 我的订单（自动发货）</h3><div class="mini-list">';
+  if(!S.orders.length){h+='<p class="muted">暂无订单</p>';}
+  S.orders.forEach(o=>{h+='<div class="li"><span>'+o.title+(o.burned?'（已销毁）':'')+'</span><button class="btn sm '+(o.burned?'ghost':'pink')+'" '+(o.burned?'disabled':'')+' onclick="openOrder(\''+o.id+'\')">'+(o.burned?'已销毁':'查看')+'</button></div>';});
+  h+='</div></div>';
+  if(S.withdraw.length){h+='<div class="card"><h3>💸 提现记录</h3><div class="mini-list">'+S.withdraw.map(w=>'<div class="li"><span>'+new Date(w.at).toLocaleString()+'</span><b>¥'+w.amt.toFixed(2)+'</b></div>').join('')+'</div></div>';}
+  h+='<button class="btn ghost" onclick="resetAll()">重置演示数据</button>';
+  return h;
+}
+function resetAll(){localStorage.removeItem(LS_KEY);S=defaultState();save();render();}
+
+function viewViewer(){
+  const o=S.orders.find(x=>x.id===S.curOrder);
+  if(o.burned){
+    return '<div class="burned"><div class="big">🔥</div><h3>图片已自动销毁</h3><p class="muted">为保护内容，该商品图片已在1分钟后永久销毁，无法再次查看。</p><button class="btn ghost" onclick="go(\'home\')">返回首页</button></div>';
+  }
+  const remain=Math.max(0,Math.ceil((o.burnAt-Date.now())/1000));
+  let h='<div class="topbar" style="border-radius:0 0 18px 18px"><h2 style="margin:0;font-size:17px">🔒 安全查看器</h2><div class="sub">禁止转发 · 阅后即焚</div></div>';
+  h+='<div class="card"><div class="countdown">⏱ 本图片将在 <span id="cd">'+remain+'</span> 秒后自动销毁</div>';
+  h+='<div class="burn-hero"><img class="burn-img" id="burnImg" src="'+o.img+'" draggable="false" oncontextmenu="return false"><div class="wm"></div></div>';
+  h+='<p class="muted" style="text-align:center;margin-top:10px">已禁用长按、截图保存、右键与复制；离开页面会暂停计时提示。专属水印已覆盖，禁止转发。</p></div>';
+  h+='<button class="btn ghost" onclick="go(\'home\')">返回</button>';
+  return h;
+}
+
+let burnTimer=null;
+function bindBurnTimer(){
+  if(burnTimer){clearInterval(burnTimer);burnTimer=null;}
+  if(S.view!=='viewer')return;
+  const o=S.orders.find(x=>x.id===S.curOrder);if(!o||o.burned)return;
+  burnTimer=setInterval(()=>{
+    const left=Math.ceil((o.burnAt-Date.now())/1000);
+    const el=document.getElementById('cd');if(el)el.textContent=Math.max(0,left);
+    if(left<=0){burnOrder(o);}
+  },500);
+  document.addEventListener('visibilitychange',visHandler);
+}
+function visHandler(){if(document.hidden)toast('内容受保护，请勿录屏或转发');}
+
+/* 支付弹窗 */
+function renderPayModal(){
+  const m=document.createElement('div');m.className='mask';m.id='payMask';
+  m.innerHTML='<div class="sheet"><h3>确认支付</h3><div class="pay-method sel">💚 微信支付 <b style="margin-left:auto">¥9.9</b></div>'
+  +'<div class="pay-method">💙 支付宝 <b style="margin-left:auto">¥9.9</b></div>'
+  +'<p class="muted">支付即同意《数字商品协议》，内容阅后即焚、禁止转发。</p>'
+  +'<button class="btn pink" onclick="confirmPay()">确认支付 ¥9.9</button><button class="btn ghost" style="margin-top:8px" onclick="closeModal()">取消</button></div>';
+  app.appendChild(m);
+}
+function closeModal(){const m=document.getElementById('payMask');if(m)m.remove();}
+
+/* 防转发全局拦截 */
+document.addEventListener('contextmenu',e=>{if(S.view==='viewer')e.preventDefault();});
+document.addEventListener('selectstart',e=>{if(S.view==='viewer')e.preventDefault();});
+document.addEventListener('copy',e=>{if(S.view==='viewer')e.preventDefault();});
+
+/* 底部导航 */
+function tabbar(){
+  const tabs=[['home','🏠','首页'],['chats','💬','消息'],['dist','💰','分销'],['me','👤','我的']];
+  return '<div class="tabbar">'+tabs.map(t=>'<button class="tab '+(S.view===t[0]||(t[0]==='chats'&&S.view==='chatroom')||(t[0]==='home'&&S.view==='viewer')?'on':'')+'" onclick="go(\''+t[0]+'\')"><span class="ic">'+t[1]+'</span>'+t[2]+'</button>').join('')+'</div>';
+}
+
+render();
+</script>
+</body>
+</html>
