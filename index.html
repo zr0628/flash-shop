@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>闪享小店 · 自动发货</title>
+<title>清风票务 · 自动发货</title>
 <style>
 :root{--brand:#6a5cff;--brand2:#ff5c8a;--gold:#f5a623;--ink:#1f2433;--sub:#7c8aa0;--line:#eef1f6;--bg:#f3f5fa;--ok:#22c08a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -96,7 +96,7 @@ canvas.poster{width:100%;border-radius:14px}
 <script>
 /* ================= 数据与状态 ================= */
 const LS_KEY='flashshop_state_v1';
-const PRODUCT={id:'p001',title:'美美专属·惊喜数字票据',desc:'付款后自动发货专属票号，1分钟后自动销毁，禁止转发',price:9.9};
+const PRODUCT={id:'p001',title:'清风票务·惊喜数字票据',desc:'付款后自动发货专属票号，1分钟后自动销毁，禁止转发',price:9.9};
 const COMMISSION={direct:2.0,indirect:1.0}; // 二级以内返佣
 const BURN_SECONDS=60;
 
@@ -126,7 +126,7 @@ function makeProductImage(ticketNo,issueNo){
   x.save();roundRect(x,L,T,R-L,92,18);x.clip();
   const hg=x.createLinearGradient(L,0,R,0);hg.addColorStop(0,'#6a5cff');hg.addColorStop(1,'#ff5c8a');x.fillStyle=hg;x.fillRect(L,T,R-L,92);
   x.restore();
-  x.textAlign='left';x.fillStyle='#fff';x.font='bold 32px sans-serif';x.fillText('🎫 美美专属 · 数字票据',L+28,T+52);
+  x.textAlign='left';x.fillStyle='#fff';x.font='bold 34px sans-serif';x.fillText('🎫 清风票务',L+28,T+52);
   x.textAlign='right';x.font='20px sans-serif';x.fillStyle='rgba(255,255,255,.92)';x.fillText('自动发货 · 阅后即焚',R-28,T+50);
   // 撕票虚线 + 两侧票根缺口
   const dy=T+128;
@@ -160,15 +160,18 @@ function defaultState(){
     user:{nick:'我',avatar:'🧑',inviteCode:randCode(),memberLevel:0,growth:0,memberExpire:null,balance:0,parent:null,grandparent:null},
     orders:[],
     groups:[
-      {id:'g1',name:'美美福利一群',avatar:'🎀',members:makeMembers(8),msgs:seedMsgs('g1')},
-      {id:'g2',name:'美美福利二群',avatar:'🌟',members:makeMembers(10),msgs:seedMsgs('g2')},
-      {id:'g3',name:'发货通知（系统）',avatar:'📦',members:[{id:'sys',nick:'系统客服',avatar:'📦'}],msgs:[{me:false,sys:true,t:'下单后将在此自动发货，图片1分钟后自动销毁'}],system:true}
+      {id:'g1',name:'美美福利一群',avatar:'🎀',owner:'阿杰',members:makeMembers(8),msgs:seedMsgs('g1')},
+      {id:'g2',name:'美美福利二群',avatar:'🌟',owner:'阿杰',members:makeMembers(10),msgs:seedMsgs('g2')},
+      {id:'g3',name:'发货通知（系统）',avatar:'📦',owner:'系统客服',members:[{id:'sys',nick:'系统客服',avatar:'📦'}],msgs:[{me:false,sys:true,t:'下单后将在此自动发货，图片1分钟后自动销毁'}],system:true}
     ],
+    myFriends:[],
     team:{direct:[],indirect:[]},
     withdraw:[],toast:''
   };
 }
 function randCode(){return Math.random().toString(36).slice(2,7).toUpperCase();}
+const FRIEND_POOL=['阿凯','小美','大壮','雯雯','子豪','雨萱','俊熙','思琪'];
+const FRIEND_AV=['🐶','🐱','🐰','🦊','🐻','🐼','🐨','🐯'];
 function makeMembers(n){const names=['阿杰','小鱼','糖糖','阿显','可乐','柠檬','奶茶','布丁','星河','豆豆'];const arr=[];for(let i=0;i<n;i++)arr.push({id:'m'+i,nick:names[i],avatar:['🐱','🐰','🐻','🦊','🐼','🐧','🐨','🦁','🐯','🐸'][i]});return arr;}
 function seedMsgs(g){return [{me:false,nick:'系统',sys:true,t:'欢迎来到本群，群内禁止转发付费内容'},{me:false,nick:'糖糖',t:'刚收到图，真的好快！'},{me:false,nick:'阿杰',t:'分享给朋友还能拿佣金，香'}];}
 
@@ -252,6 +255,33 @@ function joinGroup(id){
   if(g.members.length>=10){toast('该群已满10人');return;}
   g.members.push({id:'me',nick:'我',avatar:'🧑'});save();toast('已加入「'+g.name+'」');render();
 }
+/* 转让/设置群主（演示：把我设为群主，同时确保我已在群内） */
+function makeMeOwner(gid){
+  const g=S.groups.find(x=>x.id===gid);
+  if(!g.members.some(m=>m.nick==='我')){
+    if(g.members.length>=10){toast('群已满10人，无法加入');return;}
+    g.members.push({id:'me',nick:'我',avatar:'🧑'});
+  }
+  g.owner='我';save();render();toast('你已成为「'+g.name+'」群主');
+}
+/* 群主添加新好友（从好友池加入我的好友） */
+function addFriend(){
+  const used=new Set(S.myFriends.map(f=>f.nick));
+  const name=FRIEND_POOL.find(n=>!used.has(n));
+  if(!name){toast('暂无可添加的好友');return;}
+  S.myFriends.push({id:'f'+Date.now(),nick:name,avatar:FRIEND_AV[S.myFriends.length%FRIEND_AV.length]});
+  save();render();toast('已添加好友：'+name);
+}
+/* 群主把好友拉进指定群，受10人上限约束 */
+function pullIntoGroup(gid,fid){
+  const g=S.groups.find(x=>x.id===gid);
+  if(g.members.length>=10){toast('群已满10人，无法拉入');return;}
+  const f=S.myFriends.find(x=>x.id===fid);
+  if(g.members.some(m=>m.nick===f.nick)){toast('该好友已在群内');return;}
+  g.members.push({id:'m_'+fid,nick:f.nick,avatar:f.avatar});
+  g.msgs.push({me:false,nick:'系统',sys:true,t:f.nick+' 被群主邀请加入群聊'});
+  save();render();toast('已拉 '+f.nick+' 进群');
+}
 function buyMember(lvl){
   const price=lvl===1?19.9:49.9;
   S.user.memberLevel=lvl;S.user.memberExpire=Date.now()+365*864e5;save();render();toast('已开通会员（演示，未真实扣款'+price+'元）');
@@ -274,7 +304,7 @@ function render(){
 function topbar(title,sub){return '<div class="topbar"><h2>'+title+'</h2><div class="sub">'+sub+'</div></div>';}
 
 function viewHome(){
-  return topbar('闪享小店','自动发货 · 阅后即焚 · 合规分销')
+  return topbar('清风票务','自动发货 · 阅后即焚 · 合规分销')
   +'<div class="card"><img class="prod-cover" src="'+makeProductImage('ABC11211','1212112')+'">'
   +'<p class="muted" style="text-align:center;margin:0 0 10px">上图为样式示意，付款后将获得<b>不同的专属票号</b></p>'
   +'<div class="row"><b style="font-size:17px">'+PRODUCT.title+'</b><span class="price">¥'+PRODUCT.price+'</span></div>'
@@ -299,18 +329,39 @@ function viewChats(){
 function viewChatroom(){
   const g=S.groups.find(x=>x.id===S.curChat);
   const inGroup=g.system||g.members.some(m=>m.nick==='我');
-  let h='<div class="topbar" style="border-radius:0"><div class="row"><h2 style="margin:0;font-size:17px">'+g.name+'</h2><span class="pill" style="background:rgba(255,255,255,.2);color:#fff">'+g.members.length+'/10</span></div><div class="sub">'+g.members.map(m=>m.nick).join('、')+'</div></div>';
+  let h='<div class="topbar" style="border-radius:0"><div class="row"><h2 style="margin:0;font-size:17px">'+g.name+'</h2><span class="pill" style="background:rgba(255,255,255,.2);color:#fff">'+g.members.length+'/10</span></div><div class="sub">👑 群主：'+g.owner+' ｜ '+g.members.map(m=>m.nick).join('、')+'</div></div>';
   h+='<div class="cr"><div class="msgs" id="msgbox">';
   g.msgs.forEach(m=>{
     if(m.sys){h+='<div class="sys">'+m.t+'</div>';return;}
     if(m.me){h+='<div class="msg me"><div class="b">'+m.t+'</div></div>';}
-    else{h+='<div class="msg"><div class="b"><b style="font-size:12px;color:#6a5cff">'+(m.nick||'成员')+'</b><br>'+m.t+'</div></div>';}
+    else{h+='<div class="msg"><div class="b"><b style="font-size:12px;color:#6a5cff">'+(m.nick||'成员')+(m.nick===g.owner?' 👑群主':'')+'</b><br>'+m.t+'</div></div>';}
   });
   h+='</div>';
   if(!g.system){
     if(!inGroup){h+='<div style="padding:10px"><button class="btn" '+(g.members.length>=10?'disabled':'')+' onclick="joinGroup(\''+g.id+'\')">'+(g.members.length>=10?'群已满10人':'加入群聊')+'</button></div>';}
-    else{h+='<div class="inputbar"><input id="chatInput" placeholder="说点什么…"><button class="btn sm" onclick="doSend()">发送</button></div>';}
+    else{
+      h+=groupAdmin(g);
+      h+='<div class="inputbar"><input id="chatInput" placeholder="说点什么…"><button class="btn sm" onclick="doSend()">发送</button></div>';
+    }
   }else{h+='<div class="inputbar"><input disabled placeholder="系统会话，自动发货通知"></div>';}
+  h+='</div>';
+  return h;
+}
+/* 群主管理面板：非群主可转让；群主可加好友、拉人进群 */
+function groupAdmin(g){
+  const full=g.members.length>=10;
+  let h='<div class="card" style="margin:10px 10px 0">';
+  if(g.owner!=='我'){
+    h+='<div class="row"><span class="muted">当前群主：<b>'+g.owner+'</b></span><button class="btn sm gold" onclick="makeMeOwner(\''+g.id+'\')">👑 设我为群主</button></div>';
+  }else{
+    h+='<h3>👑 群主管理（'+g.members.length+'/10）</h3>';
+    h+='<button class="btn sm" style="margin-bottom:10px" onclick="addFriend()">➕ 添加新好友</button>';
+    if(!S.myFriends.length){h+='<p class="muted" style="margin:0">还没有好友，先点上方“添加新好友”</p>';}
+    S.myFriends.forEach(f=>{
+      const inG=g.members.some(m=>m.nick===f.nick);
+      h+='<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>'+f.avatar+' '+f.nick+'</span><button class="btn sm '+(inG||full?'ghost':'pink')+'" '+(inG||full?'disabled':'')+' onclick="pullIntoGroup(\''+g.id+'\',\''+f.id+'\')">'+(inG?'已在群':(full?'群已满':'拉进群'))+'</button></div>';
+    });
+  }
   h+='</div>';
   return h;
 }
